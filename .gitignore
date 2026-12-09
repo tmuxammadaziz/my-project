@@ -1,0 +1,7 @@
+*.swp
+.env
+*.key
+/shared/wireguard-client.conf
+/shared/radius-sql/sql
+/shared/wpa_supplicant-wired.conf
+/shared/hostapd-nac.conf

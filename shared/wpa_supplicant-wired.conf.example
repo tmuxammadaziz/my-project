@@ -1,0 +1,21 @@
+ctrl_interface=/run/wpa_supplicant
+ap_scan=0
+
+network={
+    key_mgmt=IEEE8021X
+
+    eap=TTLS
+
+    anonymous_identity="anonymous"
+
+    identity="YOUR_RADIUS_USER"
+    password="YOUR_RADIUS_PASSWORD"
+
+    ca_cert="/shared/radius-ca.crt"
+
+    domain_match="radius.kathara.lab"
+
+    phase2="auth=PAP"
+
+    eapol_flags=0
+}

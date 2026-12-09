@@ -1,0 +1,37 @@
+#!/bin/sh
+set -e
+
+ip link set lo up
+ip link set eth0 up
+ip addr replace 10.28.10.2/24 dev eth0
+ip route replace default via 10.28.10.1
+
+printf 'nameserver 10.28.10.53\n' > /etc/resolv.conf
+
+cert_dir=/etc/nginx/certs
+shared_cert=/shared/webserver-pqc.crt
+mkdir -p "$cert_dir"
+if [ ! -s "$cert_dir/server.key" ] ||
+   ! openssl x509 -checkend 0 -noout -in "$cert_dir/server.crt" >/dev/null 2>&1; then
+    openssl req -x509 -noenc -days 365 -sha384 \
+        -newkey rsa:3072 \
+        -keyout "$cert_dir/server.key" \
+        -out "$cert_dir/server.crt" \
+        -subj "/CN=webserver.kathara.lab" \
+        -addext "subjectAltName=DNS:webserver.kathara.lab,IP:10.28.10.2"
+fi
+chmod 600 "$cert_dir/server.key"
+
+nginx -t
+if ! cmp -s "$cert_dir/server.crt" "$shared_cert"; then
+    temp_cert=$(mktemp /shared/.webserver-pqc.crt.XXXXXX)
+    trap 'rm -f "$temp_cert"' EXIT
+    install -m 644 "$cert_dir/server.crt" "$temp_cert"
+    mv -f "$temp_cert" "$shared_cert"
+fi
+
+if [ -s /run/nginx.pid ] && kill -0 "$(cat /run/nginx.pid)" 2>/dev/null; then
+    nginx -s reload
+else
+    nginx
+fi
